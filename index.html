@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cartes d’examen</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Helvetica,Arial,sans-serif;background:#eef1ee;color:#17231d}
+header{background:linear-gradient(120deg,#0b1f3a,#14532d);color:#fff;padding:26px 18px 46px;text-align:center}header h1{margin:0;font-size:28px}header p{margin:6px 0 0;opacity:.85}
+nav{display:flex;gap:6px;max-width:820px;margin:-24px auto 0;padding:6px;background:#fff;border-radius:14px;box-shadow:0 6px 20px #0002;position:sticky;top:6px;z-index:2;width:calc(100% - 20px)}
+nav button{flex:1;margin:0;background:none;color:#5b6b63;padding:10px 2px;font-size:13px}nav button.on{background:#14532d;color:#fff}
+main{max-width:820px;margin:auto;padding:14px 10px}
+section,aside{background:#fff;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 12px #0000000d}h2{margin:0 0 12px;font-size:19px;color:#14532d}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{font-size:13px;font-weight:bold;color:#44544c;display:block}input,select,textarea{width:100%;font:inherit;font-size:16px;font-weight:normal;padding:10px;border:1.5px solid #d5ded9;border-radius:10px;margin-top:4px;background:#f8faf9;color:#17231d}input:focus,select:focus,textarea:focus{outline:2px solid #d4a017}
+button{font:inherit;font-weight:bold;border:0;border-radius:10px;padding:12px 16px;background:#14532d;color:#fff;cursor:pointer;margin:10px 6px 0 0}
+button.o{background:#d4a017;color:#17231d}button.x{background:#fdecec;color:#a32626;padding:6px 11px;margin:0}
+.nav{display:flex;justify-content:space-between}
+#models{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}#models button{margin:0;padding:6px;background:#f3f6f4;color:#17231d;border:3px solid transparent;text-align:left}#models button.on{border-color:#d4a017;background:#fff8e6}#models canvas{width:100%;display:block;border-radius:4px}#models small{display:block;font-weight:normal;color:#5b6b63;font-size:11px}
+#cv{width:100%;max-width:480px;display:block;margin:auto;box-shadow:0 6px 22px #0003}
+li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #e6ece9}ul{list-style:none;padding:0;margin:10px 0 0}li span{cursor:pointer}
+footer{text-align:center;padding:18px}footer a{color:#14532d;font-weight:bold}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Cartes d’examen</h1><p>Créez des cartes nettes et modernes, avec code QR, en quatre étapes.</p></header>
+<nav id="tabs"><button>1. École</button><button>2. Élèves</button><button>3. Modèle</button><button>4. PDF</button></nav>
+<main>
+<section><h2>L’établissement</h2><div class="g">
+<label>Nom de l’école<input id="ecole"></label>
+<label>Examen<input id="examen" value="Examen blanc"></label>
+<label>Année scolaire<input id="annee" value="2026-2027"></label>
+<label>Centre d’examen<input id="centre"></label>
+<label>Logo (facultatif)<input type="file" id="logo" accept="image/*"></label>
+</div></section>
+<section><h2>L’élève</h2><div class="g" id="form">
+<label>Nom<input data-k="nom"></label><label>Prénoms<input data-k="prenoms"></label>
+<label>Sexe<select data-k="sexe"><option>M</option><option>F</option></select></label>
+<label>Né(e) le<input data-k="naissance" placeholder="JJ/MM/AAAA"></label>
+<label>À<input data-k="lieu"></label><label>Classe<input data-k="classe"></label>
+<label>Salle<input data-k="salle"></label>
+<label>Nom et prénoms du père<input data-k="pere"></label>
+<label>Nom et prénoms de la mère<input data-k="mere"></label>
+<label>Contact des parents<input data-k="contact" type="tel"></label>
+<label>Photo (facultatif)<input type="file" id="photo" accept="image/*"></label>
+</div>
+<button id="add">Ajouter l’élève</button><button class="o" id="new" hidden>Annuler la modification</button>
+<details style="margin-top:12px"><summary>Ajouter toute une liste depuis Excel</summary>
+<p>Copiez les colonnes dans cet ordre : Nom, Prénoms, Sexe, Né(e) le, Lieu, Classe, Salle, Père, Mère, Contact. Une ligne par élève.</p>
+<textarea id="bulk" rows="4"></textarea><button id="imp">Importer la liste</button></details>
+<ul id="list"></ul></section>
+<section><h2>Le modèle</h2><div id="models"></div></section>
+<section><h2>Télécharger</h2><p><b id="count"></b></p><p>Chaque carte sort avec le recto et le dos côte à côte : découpez le contour, pliez au milieu et collez. 4 élèves par page A4. Imprimez en « taille réelle ».</p>
+<button class="o" id="pdf">Télécharger le PDF</button></section>
+<aside id="side"><h2>Aperçu</h2><canvas id="cv" width="1000" height="1430"></canvas></aside>
+<div class="nav"><button id="prev">← Précédent</button><button class="o" id="next">Suivant →</button></div>
+</main>
+<footer>Contact : <a href="https://wa.me/22893808038">+228 93808038</a></footer>
+<script>
+const $=id=>document.getElementById(id),F=[...document.querySelectorAll('[data-k]')],META=['ecole','examen','annee','centre'];
+let S=[],logo=null,photo=null,edit=-1,model=0;
+// nom, particularité, principale, accent, fond, style
+const M=[['Émeraude','Bandeau et filet or','#0f4d38','#d4a017','#ffffff'],['Horizon','Coupe en diagonale','#1d3fbb','#ff7a1a','#ffffff'],['Vague','Arcs arrondis','#00696f','#5fd0c5','#f7fdfc'],['Colonne','Volet latéral, portrait','#3b2a6b','#f4b400','#ffffff'],['Prestige','Double cadre officiel','#6d1a36','#b8902f','#fffaf0'],['Nuit','Fond sombre élégant','#0b1220','#e8c468','#111c30'],['Prisme','Triangles aux angles','#b4235a','#2b2d6e','#ffffff'],['Épure','Minimal, peu d’encre','#111111','#e63946','#ffffff'],['Ticket','Talon détachable à droite','#234e70','#f08a4b','#fbfdff'],['Togo','Vert, jaune, rouge','#006a4e','#ffce00','#ffffff']];
+function save(){try{localStorage.setItem('cartes',JSON.stringify({S,logo,model,m:META.map(i=>$(i).value)}))}catch(e){alert('Mémoire du navigateur pleine ou bloquée : téléchargez le PDF avant de fermer.')}}
+try{const d=JSON.parse(localStorage.getItem('cartes'));if(d){S=d.S;logo=d.logo;model=d.model;META.forEach((k,i)=>$(k).value=d.m[i])}}catch(e){}
+function readImg(file,w,h,keep,cb){if(!file)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),s=(keep?Math.min:Math.max)(w/im.width,h/im.height);if(!keep){x.fillStyle='#fff';x.fillRect(0,0,w,h)}x.drawImage(im,(w-im.width*s)/2,(h-im.height*s)/2,im.width*s,im.height*s);cb(c.toDataURL(keep?'image/png':'image/jpeg',.9))};im.src=r.result};r.readAsDataURL(file)}
+$('logo').onchange=e=>readImg(e.target.files[0],300,300,true,d=>{logo=d;save();preview()});
+$('photo').onchange=e=>readImg(e.target.files[0],360,440,false,d=>{photo=d;preview()});
+const current=()=>{const o={photo};F.forEach(f=>o[f.dataset.k]=f.value.trim());return o};
+const mat=i=>'EX-'+($('annee').value.slice(0,4)||'2026')+'-'+String(i+1).padStart(4,'0');
+function reset(){F.forEach(f=>{if(!['classe','salle','sexe'].includes(f.dataset.k))f.value=''});photo=null;$('photo').value='';edit=-1;$('add').textContent='Ajouter l’élève';$('new').hidden=true}
+$('add').onclick=()=>{const o=current();if(!o.nom||!o.prenoms)return alert('Saisissez au moins le nom et les prénoms.');o.mat=edit<0?mat(S.reduce((a,s)=>Math.max(a,+s.mat.slice(-4)),0)):S[edit].mat;edit<0?S.push(o):S[edit]=o;reset();save();list();preview()};
+$('new').onclick=()=>{reset();preview()};
+$('imp').onclick=()=>{const K=F.map(f=>f.dataset.k);$('bulk').value.split('\n').filter(l=>l.trim()).forEach(l=>{const c=l.split(l.includes('\t')?'\t':';'),o={photo:null};K.forEach((k,i)=>o[k]=(c[i]||'').trim());o.mat=mat(S.reduce((a,s)=>Math.max(a,+s.mat.slice(-4)),0));S.push(o)});$('bulk').value='';save();list();preview()};
+function list(){const u=$('list');u.innerHTML='';S.forEach((s,i)=>{const li=document.createElement('li'),t=document.createElement('span'),b=document.createElement('button');t.textContent=s.nom+' '+s.prenoms+' – '+(s.classe||'')+' (modifier)';t.onclick=()=>{edit=i;F.forEach(f=>f.value=s[f.dataset.k]);photo=s.photo;$('add').textContent='Enregistrer';$('new').hidden=false;preview();$('form').scrollIntoView()};b.textContent='✕';b.className='x';b.onclick=()=>{if(confirm('Supprimer cet élève ?')){S.splice(i,1);reset();save();list();preview()}};li.append(t,b);u.append(li)})}
+// Deux moteurs de dessin identiques (unités en mm) : aperçu écran et PDF net
+const font=(s,b,fam)=>`${b?'bold ':''}${s}px ${fam}`;
+function screen(x){x.box=x.box||[0,0,100,143];return{ctx:x,
+ rect(a,b,w,h,c,st){if(st){x.strokeStyle=c;x.lineWidth=st;x.strokeRect(a,b,w,h)}else{x.fillStyle=c;x.fillRect(a,b,w,h)}},
+ text(t,a,b,s,c,o={}){let fam=o.serif?'Times,serif':'Helvetica,Arial,sans-serif';x.font=font(s,o.b,fam);while(o.max&&s>1.2&&x.measureText(t).width>o.max){s-=.1;x.font=font(s,o.b,fam)}x.fillStyle=c;x.textAlign=o.c?'center':'left';x.fillText(t,a,b)},
+ img(d,a,b,w,h){const i=cache(d);if(i.complete)x.drawImage(i,a,b,w,h)},
+ poly(p,c){x.fillStyle=c;x.beginPath();p.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.fill()},
+ dot(a,b,r,c){x.save();x.fillStyle=c;x.beginPath();x.rect(...x.box);x.clip();x.beginPath();x.arc(a,b,r,0,7);x.fill();x.restore()},
+ alpha(v){x.globalAlpha=v}}}
+const C={};function cache(d){if(!C[d]){C[d]=new Image();C[d].onload=preview;C[d].src=d}return C[d]}
+function paper(p){return{
+ rect(a,b,w,h,c,st){if(st){p.setDrawColor(c);p.setLineWidth(st);p.rect(a,b,w,h,'S')}else{p.setFillColor(c);p.rect(a,b,w,h,'F')}},
+ text(t,a,b,s,c,o={}){if(/[^\x20-\xFF’–œŒ°]/.test(t)){const k=document.createElement('canvas'),g=k.getContext('2d'),w=o.max||60,h=s*1.5;k.width=w*24;k.height=h*24;g.scale(24,24);screen(g).text(t,o.c?w/2:0,s,s,c,o);p.addImage(k.toDataURL(),'PNG',o.c?a-w/2:a,b-s,w,h);return}
+  p.setFont(o.serif?'times':'helvetica',o.b?'bold':'normal');let pt=s*2.835;p.setFontSize(pt);while(o.max&&pt>3.4&&p.getTextWidth(t)>o.max){pt-=.3;p.setFontSize(pt)}p.setTextColor(c);p.text(t,a,b,{align:o.c?'center':'left'})},
+ img(d,a,b,w,h){p.addImage(d,d.includes('image/png')?'PNG':'JPEG',a,b,w,h)},
+ poly(q,c){p.setFillColor(c);p.lines(q.slice(1).map((v,i)=>[v[0]-q[i][0],v[1]-q[i][1]]),q[0][0],q[0][1],[1,1],'F',true)},
+ dot(a,b,r,c){p.saveGraphicsState();p.rect(...this.box,null);p.clip();p.discardPath();p.setFillColor(c);p.circle(a,b,r,'F');p.restoreGraphicsState()},
+ alpha(v){p.setGState(new p.GState({opacity:v}))}}}
+function deco(g,X,Y,n,c,a){const P=(pts,col)=>g.poly(pts.map(p=>[X+p[0],Y+p[1]]),col),R=(x,y,w,h,col)=>g.rect(X+x,Y+y,w,h,col),D=(x,y,r,col)=>g.dot(X+x,Y+y,r,col);
+ if(n==0){R(0,0,100,17,c);R(0,17,100,1.2,a);R(0,68,100,2,c)}
+ if(n==1){P([[0,0],[100,0],[100,13],[0,19]],c);P([[0,19],[100,13],[100,15],[0,21]],a);P([[62,70],[100,64],[100,70]],c)}
+ if(n==2){R(0,0,100,15,c);for(let i=0;i<5;i++)D(10+i*20,7,12,c);D(96,70,9,a);D(88,73,7,c)}
+ if(n==3){R(0,0,28,70,c);R(28,0,1.2,70,a)}
+ if(n==4){g.rect(X+1.5,Y+1.5,97,67,c,.9);g.rect(X+3,Y+3,94,64,a,.3);R(20,16,60,.6,a);for(const[x,y]of[[3,3],[97,3],[3,67],[97,67]])D(x,y,1.3,a)}
+ if(n==5){R(0,0,100,1.5,a);R(0,68.5,100,1.5,a);R(4,16.5,92,.3,a)}
+ if(n==6){P([[0,0],[24,0],[0,24]],c);P([[0,0],[13,0],[0,13]],a);P([[100,0],[76,0],[100,24]],a);P([[100,70],[100,52],[82,70]],c)}
+ if(n==7){R(0,0,2.5,70,a);R(5,16,91,.4,c)}
+ if(n==8){R(0,0,73,17,c);R(73,0,27,70,'#e8f0f6');for(let y=1;y<70;y+=3)R(73,y,.5,1.6,c);R(0,17,73,1,a)}
+ if(n==9){R(0,0,100,17,c);R(0,17,100,1.4,a);R(0,18.4,100,1.4,'#d21034');R(0,68,34,2,c);R(34,68,33,2,a);R(67,68,33,2,'#d21034')}}
+function front(g,s,X,Y,m){(g.ctx||{}).box=g.box=[X,Y,100,70];if(g.ctx)g.ctx.box=g.box;const n=M.indexOf(m),[,,c,a,bg]=m,dk=n==5,ink=dk?'#ffffff':'#14181c',mut=dk?'#aab6cc':'#666f75',serif=n==4,title=dk?a:c;
+ g.rect(X,Y,100,70,bg);deco(g,X,Y,n,c,a);
+ g.alpha(.05);for(let j=0;j<4;j++)g.text($('ecole').value||'EXAMEN',X+(n==3?65:n==8?36:50),Y+28+j*11,4,title,{b:1,c:1,max:66});g.alpha(1);
+ const school=($('ecole').value||'Nom de l’école').toUpperCase(),ex=$('examen').value+' '+$('annee').value;
+ const hx=n==3?65:n==8?36:50,hw=n==3?66:n==6?54:n==8?66:90,hc=[0,1,2,8,9].includes(n)?'#ffffff':title;
+ if(logo){const lx=n==3?30.5:n==6?18:n==8?2:4;g.rect(X+lx,Y+3,10.5,10.5,'#ffffff');g.img(logo,X+lx+.3,Y+3.3,9.9,9.9)}
+ g.text(school,X+hx+(logo?4:0),Y+7.5,4,hc,{b:1,c:1,max:hw-(logo?20:0),serif});g.text(ex,X+hx+(logo?4:0),Y+12.5,2.8,hc,{c:1,max:hw-(logo?20:0),serif});
+ const right=[1,5,8].includes(n),col=n==3,px=col?3:right?75:5,py=col?7:n==8?5:22,lx=col?32:right?5:31,w=col?64:right?(n==8?65:66):65;
+ const round=[2,7].includes(n);g.rect(X+px-.8,Y+py-.8,23.6,28.6,round&&n==7?c:a);g.rect(X+px,Y+py,22,27,'#e8ebe9');s.photo?g.img(s.photo,X+px,Y+py,22,27):g.text('PHOTO',X+px+11,Y+py+15,3,'#777777',{c:1});
+ g.text('CARTE D’EXAMEN',X+lx,Y+24,3.8,title,{b:1,serif});g.rect(X+lx,Y+25.5,12,.7,a);
+ [['Nom',s.nom.toUpperCase()],['Prénoms',s.prenoms],['Né(e) le',[s.naissance,s.lieu&&'à '+s.lieu].filter(Boolean).join(' ')],['Sexe',s.sexe],['Classe',s.classe],['Centre',$('centre').value]].forEach(([k,v],i)=>{const y=Y+31+i*4.7;g.text(k,X+lx,y,2.5,mut);g.text(v||'—',X+lx+13,y,3,ink,{b:1,max:w-14,serif})});
+ g.text('Salle : '+(s.salle||'—'),X+lx,Y+61,3,ink,{b:1,max:28});g.text(s.mat,X+lx,Y+65.5,2.2,mut);
+ g.text('Le Directeur',X+(right?58:84),Y+61,2.6,mut,{c:1})}
+function qr(g,s,x,y,size){if(!window.qrcode)return;qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];const q=qrcode(0,'M');q.addData(['CARTE D’EXAMEN '+s.mat,$('ecole').value,'Élève : '+s.nom.toUpperCase()+' '+s.prenoms,'Classe : '+s.classe,'Père : '+(s.pere||'—'),'Mère : '+(s.mere||'—'),'Contact : '+(s.contact||'—')].join('\n'));q.make();
+ const n=q.getModuleCount(),u=size/(n+4);g.rect(x,y,size,size,'#ffffff');for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))g.rect(x+(k+2)*u,y+(r+2)*u,u*1.03,u*1.03,'#000000')}
+function back(g,s,X,Y,m){g.box=[X,Y,100,70];if(g.ctx)g.ctx.box=g.box;const n=M.indexOf(m),[,,c,a,bg]=m,dk=n==5,ink=dk?'#ffffff':'#222222',serif=n==4;g.rect(X,Y,100,70,bg);
+ g.rect(X,Y,100,10,c);g.rect(X,Y+10,100,1,a);if(n==9)g.rect(X,Y+11,100,1,'#d21034');if(n==6)g.poly([[X+80,Y],[X+100,Y],[X+100,Y+10],[X+90,Y+10]],a);if(n==4)g.rect(X+1.5,Y+1.5,97,67,a,.5);
+ g.text('Vérification de l’identité',X+50,Y+6.5,3.6,'#ffffff',{b:1,c:1,serif});
+ qr(g,s,X+4,Y+15,36);g.text('Scannez le code',X+22,Y+55,2.6,ink,{c:1});
+ g.text('Consignes au candidat',X+44,Y+19,3.2,dk?a:c,{b:1,serif});
+ ['Présentez cette carte à chaque épreuve.','Arrivez 30 minutes avant le début.','Téléphones et documents interdits.','Toute fraude entraîne l’exclusion.','En cas de perte, avisez la direction.'].forEach((l,i)=>{g.dot(X+44.8,Y+23.2+i*6,.7,a);g.text(l,X+47,Y+24+i*6,2.6,ink,{max:50})});
+ g.text('Signature du candidat',X+6,Y+61,2.6,ink);g.text('Cachet de l’établissement',X+62,Y+61,2.6,ink);g.rect(X,Y+68,100,2,c)}
+function preview(){const s=edit<0&&!F[0].value&&S.length?{...S[S.length-1]}:current();if(!s.nom){s.nom='Nom';s.prenoms='Prénoms'}s.mat=s.mat||(edit<0?mat(S.length):S[edit].mat);const x=$('cv').getContext('2d');x.setTransform(10,0,0,10,0,0);x.clearRect(0,0,100,143);const g=screen(x);front(g,s,0,0,M[model]);back(g,s,0,73,M[model]);
+ [...$('models').children].forEach((b,i)=>{const t=b.firstChild.getContext('2d');t.setTransform(3,0,0,3,0,0);front(screen(t),s,0,0,M[i])})}
+M.forEach((m,i)=>{const b=document.createElement('button');b.innerHTML='<canvas width="300" height="210"></canvas>'+m[0]+'<small>'+m[1]+'</small>';b.onclick=()=>{model=i;mark();save();preview()};$('models').append(b)});
+function mark(){[...$('models').children].forEach((e,j)=>e.className=j==model?'on':'')}mark();
+let step=0;const secs=[...document.querySelectorAll('main>section')],tabs=[...$('tabs').children];
+function show(i){step=i;secs.forEach((e,j)=>e.hidden=j!=i);tabs.forEach((e,j)=>e.className=j==i?'on':'');$('side').hidden=i!=1&&i!=2;$('prev').style.visibility=i?'visible':'hidden';$('next').style.visibility=i<3?'visible':'hidden';$('count').textContent=S.length+' carte(s) prête(s), modèle '+M[model][0]+'.';preview();scrollTo(0,0)}
+tabs.forEach((b,i)=>b.onclick=()=>show(i));$('prev').onclick=()=>show(step-1);$('next').onclick=()=>show(step+1);
+F.forEach(f=>f.oninput=preview);META.forEach(i=>$(i).oninput=()=>{save();preview()});
+$('pdf').onclick=()=>{if(!S.length)return alert('Ajoutez au moins un élève.');if(!window.jspdf||!window.qrcode)return alert('Connexion Internet nécessaire pour créer le PDF. Rechargez la page.');
+ const p=new jspdf.jsPDF({unit:'mm',format:'a4'}),g=paper(p);S.forEach((s,i)=>{if(i&&i%4==0)p.addPage();const y=5.5+(i%4)*72;front(g,s,5,y,M[model]);back(g,s,105,y,M[model]);g.rect(5,y,200,70,'#999999',.15)});p.save('cartes-examen.pdf')};
+list();show(0);
+</script>
+</body>
+</html>
